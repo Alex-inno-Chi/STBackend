@@ -1,0 +1,78 @@
+import express, { Request, Response, NextFunction } from "express";
+import helmet from "helmet";
+import cors from "cors";
+import rateLimit from "express-rate-limit";
+import { errorMiddleware } from "./middleware/errorMiddleware";
+import authRoutes from "./routes/authRoutes";
+import userRoutes from "./routes/userRoutes";
+import usersRoutes from "./routes/usersRoutes";
+import chatRoutes from "./routes/chatRoutes";
+import messageRoutes from "./routes/messageRoutes";
+import relationshipRoutes from "./routes/relationshipRoutes";
+import logger from "./config/logger";
+import { AppError } from "./types";
+import cookieParser from "cookie-parser";
+
+const app = express();
+
+app.set("trust proxy", 1);
+
+// const allowedOrigins = [
+//   process.env.FRONTEND_URL || "http://localhost:3000",
+//   process.env.NGROK_URL,
+// ].filter(Boolean);
+
+app.use(helmet());
+app.use(
+  cors({
+    // origin: (origin, callback) => {
+    //   if (!origin) return callback(null, true);
+
+    //   if (allowedOrigins.indexOf(origin) !== -1) {
+    //     console.log("ORIGIN ALLOWED +");
+    //     callback(null, true);
+    //     return;
+    //   }
+    //   console.log("ORIGIN NOT ALLOWED --");
+    //   logger.warn(`CORS blocked request from origin: ${origin}`);
+    //   callback(new Error("Not allowed by CORS"));
+    // },
+    // origin: (origin, callback) => {
+    //   console.log(origin, "origin");
+    //   callback(null, "https://simple-telegram-peach.vercel.app");
+    // },
+    origin: (origin, callback) => {
+      callback(null, origin);
+    },
+    credentials: true,
+  })
+);
+
+app.use(express.json());
+app.use(cookieParser());
+app.use(
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 100,
+  })
+);
+app.use((req, res, next) => {
+  if (req.originalUrl !== "/api/auth/health") {
+    logger.info(`${req.method} ${req.originalUrl} - ${req.ip}`);
+  }
+  next();
+});
+
+app.use("/api/auth", authRoutes);
+app.use("/api/user", userRoutes);
+app.use("/api/users", usersRoutes);
+app.use("/api/chats", chatRoutes);
+app.use("/api/messages", messageRoutes);
+app.use("/api/relationships", relationshipRoutes);
+
+app.use((req: Request, res: Response, next: NextFunction) => {
+  next(new AppError(`Route ${req.originalUrl} not found`, 404));
+});
+app.use(errorMiddleware);
+
+export default app;
