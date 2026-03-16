@@ -38,4 +38,15 @@ router.delete(
   (req: Request, res: Response, next: NextFunction) => chatController.deleteChat(req, res, next)
 );
 
+router.patch(
+   "/:id",
+  authMiddleware,
+  [
+  check("id").isInt().withMessage("Valid chat ID is required"),
+  check("name").notEmpty().withMessage("Name cannot be empty"), 
+  validateRequest
+  ],
+  (req: Request, res: Response, next: NextFunction) => chatController.updateChat(req, res, next)
+)
+
 export default router;

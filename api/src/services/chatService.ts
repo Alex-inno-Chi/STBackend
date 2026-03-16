@@ -170,4 +170,35 @@ export class ChatService {
 
     return { message: "Chat deleted successfully" };
   }
+
+    async updateChat(
+      chatId: number,
+      userId: number,
+      payload: { name?: string }
+    ) {
+    const chat = await this.chatRepository.findOne({ where: { id: chatId } });
+    if (!chat) {
+      throw new Error("Chat not found");
+    }
+
+    if (chat.chat_type !== "group") {
+      throw new Error("Only group chats can be updated");
+    }
+
+    const member = await this.chatMemberRepository.findOne({
+      where: { chat_id: chatId, user_id: userId },
+    });
+
+    if (!member) {
+      throw new Error("You are not a member of this chat");
+    }
+
+    if (payload.name !== undefined) {
+      chat.name = payload.name;
+    }
+
+    await this.chatRepository.save(chat);
+
+    return chat;
+  }
 }
