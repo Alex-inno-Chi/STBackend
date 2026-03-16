@@ -181,10 +181,6 @@ export class ChatService {
       throw new Error("Chat not found");
     }
 
-    if (chat.chat_type !== "group") {
-      throw new Error("Only group chats can be updated");
-    }
-
     const member = await this.chatMemberRepository.findOne({
       where: { chat_id: chatId, user_id: userId },
     });
