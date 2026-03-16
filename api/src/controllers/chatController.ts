@@ -75,4 +75,29 @@ export class ChatController {
       next(error);
     }
   }
+
+  async updateChat(req: Request, res: Response, next: NextFunction) {
+    try {
+      const chatId = parseInt(req.params.id);
+
+      if (isNaN(chatId)) {
+        throw new Error("Invalid chat ID");
+      }
+
+      const { name } = req.body;
+      const updatedChat = await this.chatService.updateChat(chatId, req.user!.id, { name });
+      
+      try {
+        const socketService = getSocketService();
+        socketService.emitNewChat(req.user!.id, updatedChat);
+      } catch (socketError) {
+        console.error("Failed to emit chat update via WebSocket:", socketError);
+      }
+
+      res.status(200).json({ status: "success", data: updatedChat });
+    } catch (error) {
+     
+      next(error);
+    }
+  }
 }
