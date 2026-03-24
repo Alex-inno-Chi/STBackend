@@ -57,4 +57,21 @@ export class MessageController {
       next(error);
     }
   }
+
+  async editMessage(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { chatId, id, content } = req.body;
+
+    const updated = await this.messageService.editMessage(
+      parseInt(chatId),
+      req.user!.id,
+      parseInt(id),
+      content
+    );
+
+    res.status(200).json({ status: "success", data: updated });
+  } catch (error) {
+    next(error);
+  }
+}
 }

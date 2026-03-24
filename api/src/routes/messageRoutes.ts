@@ -30,6 +30,19 @@ router.delete(
     messageController.deleteMessage(req, res, next)
 );
 
+router.patch(
+  "/",
+  authMiddleware,
+  [
+    check("chatId").isInt().withMessage("Valid chat ID is required"),
+    check("id").isInt().withMessage("Valid message ID is required"),
+    check("content").notEmpty().withMessage("Message content is required"),
+    validateRequest,
+  ],
+  (req: Request, res: Response, next: NextFunction) =>
+    messageController.editMessage(req, res, next)
+);
+
 router.get("/:chatId", authMiddleware, (req: Request, res: Response, next: NextFunction) =>
   messageController.getChatMessages(req, res, next)
 );
