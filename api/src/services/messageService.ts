@@ -99,21 +99,53 @@ export class MessageService {
   }
 
   async getChatMessages(userId: number, chatId: number) {
+      const chatMemberRepository = AppDataSource.getRepository(ChatMember);
+      const messageRepository = AppDataSource.getRepository(Message);
+
+      const isMember = await chatMemberRepository.findOne({
+        where: { chat_id: chatId, user_id: userId },
+      });
+
+      if (!isMember) {
+        throw new AppError("User is not a member of this chat", 403);
+      }
+
+      const messages = await messageRepository.find({
+        where: { chat_id: chatId, is_deleted: false },
+        relations: ["sender"],
+        order: { sent_at: "ASC" },
+      });
+      return messages;
+    }
+
+  async editMessage(chatId: number, userId: number, messageId: number, newContent: string) {
+    
     const chatMemberRepository = AppDataSource.getRepository(ChatMember);
     const messageRepository = AppDataSource.getRepository(Message);
 
-    const isMember = await chatMemberRepository.findOne({
-      where: { chat_id: chatId, user_id: userId },
-    });
-    if (!isMember) {
+    const chatMember = await chatMemberRepository.findOne({ where: { chat_id: chatId, user_id: userId } });
+    
+    if (!chatMember) {
       throw new AppError("User is not a member of this chat", 403);
     }
 
-    const messages = await messageRepository.find({
-      where: { chat_id: chatId, is_deleted: false },
+    const message = await messageRepository.findOne({
+      where: { id: messageId, chat_id: chatId },
       relations: ["sender"],
-      order: { sent_at: "ASC" },
     });
-    return messages;
-  }
+
+    if (!message) {
+      throw new AppError("Message not found", 404);
+    }
+
+    if (message.sender_id !== userId && chatMember.role !== "admin") {
+      throw new AppError("You are not authorized to edit this message", 403);
+    }
+
+    message.content = newContent;
+    message.edited_at = new Date();
+    await messageRepository.save(message);
+
+    return message;
+}
 }
