@@ -195,6 +195,11 @@ export class SocketService {
     });
   }
 
+  public emitMessageUpdated(chatId: number, message: unknown){
+    this.io.to(`chat:${chatId}`).emit("message:updated", message);
+  }
+
+  
   public getIO(): Server {
     return this.io;
   }
