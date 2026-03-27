@@ -40,7 +40,16 @@ export class MessageService {
       );
     await messageStatusRepository.save(messageStatuses);
 
-    return message;
+    const messageWithSender = await messageRepository.findOne({
+      where: { id: message.id },
+      relations: ["sender"],
+    });
+
+    if (!messageWithSender) {
+      throw new AppError("Message not found after save", 500);
+    }
+
+    return messageWithSender;
   }
 
   async deleteMessage(chatId: number, userId: number, messageId: number) {

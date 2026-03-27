@@ -69,6 +69,13 @@ export class MessageController {
       content
     );
 
+    try {
+      const socketService = getSocketService();
+      socketService.emitMessageUpdated(parseInt(chatId), updated);
+    } catch (socketError) {
+      console.error("Failed to emit message updation via WebSocket:", socketError);
+    }
+
     res.status(200).json({ status: "success", data: updated });
   } catch (error) {
     next(error);
